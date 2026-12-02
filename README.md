@@ -1,74 +1,54 @@
-# Used-Vehicle-ml-prediction
-Machine learning project using Python to predict used-vehicle selling prices and classify whether vehicles sell within defined listing deadlines.
-
 # Used Vehicle Price Prediction and Sale Classification
 
-## Project Overview
+**Two supervised-learning tasks on one real-world dataset: predict a used vehicle's selling price (regression), and predict whether it sells within its listing deadline (classification).**
 
-This project explores how machine learning can analyse used-vehicle data and support data-driven decisions.
+`Python` · `pandas` · `scikit-learn` · `seaborn` · `Jupyter`
 
-The project focuses on two tasks:
-- **Price Prediction:** Predicting the selling price of a used vehicle using regression.
-- **Sale Classification:** Predicting whether a vehicle sells within its defined listing deadline using classification.
+## Highlights
 
-## Objectives
+- **Regression:** Linear Regression predicts selling price with **R² 0.717**, MAE about $5,085 and RMSE about $7,496 on a held-out test set.
+- **Classification:** compared Logistic Regression, Decision Tree and SVM, plus class-balanced versions. The Decision Tree scored best on accuracy (71.3%) and F1 (0.536).
+- **Accuracy was misleading.** Only 17% of vehicles missed their deadline, and the first SVM simply predicted "sold on schedule" for everything. I switched to F1 and per-class recall and tested class weighting. Balanced Logistic Regression found **58.3%** of vehicles that missed their deadline, against 28.3% for the Decision Tree.
+- **Leakage controlled.** `LISTING_DAYS` is excluded from the price model, and `SELLING_PRICE`, `LISTING_DAYS` and `SALE_DEADLINE` are excluded from the classifier, because they reveal the outcome.
 
-- Explore and understand used-vehicle data.
-- Identify and handle missing values and data quality issues.
-- Prepare numerical and categorical features for machine learning.
-- Build and evaluate regression and classification models.
-- Compare model performance and identify suitable approaches for each task.
+## Data
 
-## Tools and Technologies
+`used_vehicle_data.csv`: 1,815 vehicles, 18 columns (make, model, year, kilometres, engine size, fuel type, transmission, body type, drivetrain, accidents, owners, warranty, condition score, listing days, selling price).
 
-- Python
-- pandas
-- scikit-learn
-- seaborn
-- Jupyter Notebook
+Data problems found and fixed:
 
-## Project Workflow
+| Issue | Handling |
+|---|---|
+| 15 duplicate rows | Removed |
+| 8 negative values | Removed |
+| 4 condition scores outside the valid 1 to 10 range | Set to missing |
+| 5 zero engine sizes, 2 impossible years (2027, 2029) | Set to missing, then imputed |
+| Inconsistent text (`GASOLINE` vs `gasoline`, `auto` vs `automatic`) | Lowercased, trimmed, standardized |
+| Missing values | Median imputation (numeric), most-frequent (categorical), inside the pipeline |
 
-1. **Data Exploration:** Examine dataset structure, feature distributions, and data quality.
-2. **Data Cleaning:** Handle missing values, review unusual values, and standardise categorical data where needed.
-3. **Data Preparation:** Prepare numerical and categorical features for modelling.
-4. **Model Development:** Train regression models for price prediction and classification models for sale outcome prediction.
-5. **Model Evaluation:** Assess model performance using appropriate metrics and compare results.
-6. **Conclusion:** Summarise findings, limitations, and opportunities for improvement.
+## Method
 
-## Models
-
-### Regression
-The regression task predicts vehicle selling prices. Model performance is evaluated using:
-- Mean Absolute Error (MAE)
-- Root Mean Squared Error (RMSE)
-- R-squared (R²)
-
-### Classification
-The classification task predicts whether a vehicle sells within its defined listing deadline. The models explored include:
-- Support Vector Machine (SVM)
-- Logistic Regression
-- Decision Tree
-
-Compare classification models using appropriate metrics and cross-validation where performed.
+1. Exploratory analysis: distributions, relationships with price, categorical consistency.
+2. Cleaning as above, then separating predictors from the target.
+3. **80/20 train/test split** (stratified for classification).
+4. A scikit-learn `ColumnTransformer` pipeline (imputation, scaling, one-hot encoding) fitted on training data only, so the test set stays unseen.
+5. Model training, evaluation and comparison.
 
 ## Results
 
-### Regression: Selling-Price Prediction
-
-A Linear Regression model was used to predict vehicle selling prices.
+### Regression: selling price
 
 | Metric | Result |
 |---|---:|
 | MAE | 5,084.95 |
 | RMSE | 7,495.79 |
-| R² Score | 0.7172 |
+| R² | 0.7172 |
 
-The model explained approximately 71.7% of the variation in selling prices on the evaluation data.
+The model explains about 71.7% of the variation in selling price on the test data. Actual-vs-predicted and residual plots are in the notebook.
 
-### Classification: Sale Outcome Prediction
+### Classification: sold on schedule?
 
-Three models were compared: Logistic Regression, Decision Tree, and SVM, including balanced versions of Logistic Regression and SVM.
+The dataset had 1,776 labelled vehicles: 83.05% sold on schedule, 16.95% did not.
 
 | Model | Accuracy | F1-score |
 |---|---:|---:|
@@ -76,34 +56,30 @@ Three models were compared: Logistic Regression, Decision Tree, and SVM, includi
 | Balanced SVM | 62.9% | 0.506 |
 | Balanced Logistic Regression | 58.7% | 0.513 |
 
-**Best overall model:** Decision Tree, based on the highest accuracy and F1-score among these final comparisons.
+**Best overall: Decision Tree.** The best model depends on the goal. If the aim is to catch vehicles that will *not* sell on time, Balanced Logistic Regression is the better choice (recall 58.3%, against 28.3%), even though its accuracy is lower. Accuracy alone would be a poor guide here, since always predicting "sold" would score about 83%.
 
-### Class Imbalance
+## Limitations and next steps
 
-The dataset contained 1,776 labelled vehicles: 83.05% sold on schedule and 16.95% did not. The initial SVM predicted only the majority class, highlighting why accuracy alone is insufficient. Balanced Logistic Regression achieved better recall (58.3%) for vehicles that did not sell on schedule than Decision Tree (28.3%).
+- Linear Regression is a simple baseline. Tree-based models and feature engineering could improve R².
+- Minority-class detection is still weak. Next: stratified cross-validation, resampling, and error analysis on unseen data.
+- The dataset is small (1,815 rows), so results may not generalize.
 
-## Future Improvements
+## Files
 
-- Improve minority-class detection using class weighting or resampling.
-- Apply stratified cross-validation to assess model consistency.
-- Explore additional models and feature engineering.
-- Evaluate performance on unseen data and investigate prediction errors.
+| File | Contents |
+|---|---|
+| [Used_vechicle_Regression.ipynb](Used_vechicle_Regression.ipynb) | EDA, cleaning, pipeline, Linear Regression, residual analysis |
+| [Used_vechicle_classification.ipynb](Used_vechicle_classification.ipynb) | Target creation, three classifiers, class imbalance, model selection |
+| [used_vehicle_data.csv](used_vehicle_data.csv) | Dataset |
 
+## Run it
 
-## Key Learnings
-
-- Preparing real-world datasets for machine learning.
-- Working with numerical and categorical features.
-- Applying regression and classification to different prediction problems.
-- Evaluating models and comparing their performance.
-- Understanding the importance of data quality and reliable evaluation.
-
+```bash
+pip install pandas scikit-learn seaborn matplotlib jupyter
+jupyter notebook
+```
 
 ## Author
 
-Vishvaja Umasankar
-
-Master's in Artificial Intelligence Design and Development  
-Seneca Polytechnic, Ontario, Canada
-
-LinkedIn: [Vishvaja Umasankar](https://linkedin.com/in/vishvaja-umasankar-52933a180)
+Vishvaja Umasankar. Master's in Artificial Intelligence Design and Development, Seneca Polytechnic.
+[LinkedIn](https://linkedin.com/in/vishvaja-umasankar-52933a180)
